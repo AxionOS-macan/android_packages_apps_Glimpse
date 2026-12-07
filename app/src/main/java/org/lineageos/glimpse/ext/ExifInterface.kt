@@ -5,6 +5,7 @@
 
 package org.lineageos.glimpse.ext
 
+import android.os.Build
 import android.util.Size
 import androidx.exifinterface.media.ExifInterface
 
@@ -44,6 +45,35 @@ val ExifInterface.make
 
 val ExifInterface.model
     get() = getAttribute(ExifInterface.TAG_MODEL)
+
+/**
+ * The marketing name of this device, from ro.product.brand_device_name, or null if unset.
+ */
+private val deviceMarketingName: String? by lazy {
+    runCatching {
+        Class.forName("android.os.SystemProperties")
+            .getMethod("get", String::class.java)
+            .invoke(null, "ro.product.brand_device_name") as String
+    }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/**
+ * The name of the camera that took the media: the make followed by the model, with the model
+ * of media taken on this device replaced by its marketing name, and the make left out if the
+ * model already starts with it.
+ */
+val ExifInterface.cameraName: String?
+    get() {
+        val make = make?.trim()?.takeIf { it.isNotEmpty() }
+        val model = model?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            deviceMarketingName?.takeIf { _ -> it.equals(Build.MODEL, ignoreCase = true) } ?: it
+        }
+
+        return listOfNotNull(
+            make?.takeUnless { model?.startsWith(it, ignoreCase = true) == true },
+            model,
+        ).joinToString(" ").takeIf { it.isNotEmpty() }
+    }
 
 val ExifInterface.pixelXDimension
     get() = getAttributeInt(ExifInterface.TAG_PIXEL_X_DIMENSION)

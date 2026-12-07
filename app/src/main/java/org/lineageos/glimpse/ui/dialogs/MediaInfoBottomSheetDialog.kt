@@ -35,14 +35,13 @@ import kotlinx.coroutines.launch
 import org.lineageos.glimpse.R
 import org.lineageos.glimpse.ext.apertureValue
 import org.lineageos.glimpse.ext.artist
+import org.lineageos.glimpse.ext.cameraName
 import org.lineageos.glimpse.ext.copyright
 import org.lineageos.glimpse.ext.createWriteRequest
 import org.lineageos.glimpse.ext.exposureTime
 import org.lineageos.glimpse.ext.focalLength
 import org.lineageos.glimpse.ext.isSupportedFormatForSavingAttributes
 import org.lineageos.glimpse.ext.isoSpeed
-import org.lineageos.glimpse.ext.make
-import org.lineageos.glimpse.ext.model
 import org.lineageos.glimpse.ext.round
 import org.lineageos.glimpse.ext.software
 import org.lineageos.glimpse.ext.toFraction
@@ -147,10 +146,7 @@ class MediaInfoBottomSheetDialog(
                 artistInfoListItem.supportingText,
             ).any { !it.isNullOrBlank() && it != unknownString }
 
-            cameraInfoListItem.headlineText = listOfNotNull(
-                exifInterface.make,
-                exifInterface.model,
-            ).joinToString(" ").takeIf { it.isNotBlank() } ?: unknownString
+            cameraInfoListItem.headlineText = exifInterface.cameraName ?: unknownString
 
             cameraInfoListItem.supportingText = listOfNotNull(
                 exifInterface.exposureTime?.let { "${it.toFraction()}s" },
