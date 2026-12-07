@@ -122,12 +122,17 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
     private val okHttpClient = OkHttpClient.Builder()
         .build()
 
-    private val currentIntent = MutableStateFlow<Intent?>(null)
+    private data class IncomingIntent(
+        val intent: Intent,
+        val referrer: String?,
+    )
+
+    private val currentIntent = MutableStateFlow<IncomingIntent?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val parsedIntent = currentIntent
         .mapLatest { currentIntent ->
-            val intent = currentIntent ?: run {
+            val (intent, referrer) = currentIntent ?: run {
                 Log.i(LOG_TAG, "No intent")
                 return@mapLatest null
             }
@@ -176,7 +181,20 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
                 null,
                 Intent.ACTION_MAIN -> ParsedIntent.MainIntent()
 
-                Intent.ACTION_VIEW -> ParsedIntent.ViewIntent(mediaItems.filterIsInstance<Media>())
+                Intent.ACTION_VIEW -> mediaItems.filterIsInstance<Media>().let { medias ->
+                    // Camera apps whose own gallery is missing (e.g. OplusCamera without
+                    // com.oneplus.gallery) fall back to ACTION_VIEW on the capture. Treat that
+                    // like ACTION_REVIEW so the rest of the album can be browsed.
+                    medias.singleOrNull()?.takeIf {
+                        intent.data?.authority == MediaStore.AUTHORITY &&
+                                referrer?.let(::isCameraPackage) == true
+                    }?.let {
+                        ParsedIntent.ReviewIntent(
+                            AlbumViewModel.AlbumRequest(albumUri = it.albumUri),
+                            it,
+                        )
+                    } ?: ParsedIntent.ViewIntent(medias)
+                }
 
                 MediaStore.ACTION_REVIEW -> ParsedIntent.ReviewIntent(
                     AlbumViewModel.AlbumRequest(
@@ -262,8 +280,18 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
             true,
         )
 
-    fun onIntent(intent: Intent?) {
-        currentIntent.value = intent
+    fun onIntent(intent: Intent?, referrer: String? = null) {
+        currentIntent.value = intent?.let { IncomingIntent(it, referrer) }
+    }
+
+    /**
+     * Whether [packageName] is a camera app, i.e. it handles still image capture.
+     */
+    private fun isCameraPackage(packageName: String) = Intent(
+        MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
+    ).setPackage(packageName).let {
+        @Suppress("DEPRECATION")
+        applicationContext.packageManager.queryIntentActivities(it, 0).isNotEmpty()
     }
 
     /**

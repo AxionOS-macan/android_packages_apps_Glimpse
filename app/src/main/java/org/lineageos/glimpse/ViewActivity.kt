@@ -171,7 +171,9 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
     private val mediaInfoBottomSheetDialogCallbacks = MediaInfoBottomSheetDialog.Callbacks(this)
 
     // Intents
-    private val intentListener = Consumer<Intent> { intentsViewModel.onIntent(it) }
+    private val intentListener = Consumer<Intent> {
+        intentsViewModel.onIntent(it, referrer?.takeIf { uri -> uri.scheme == "android-app" }?.host)
+    }
 
     // Permissions
     private val permissionsChecker = PermissionsChecker(this, PermissionsUtils.mainPermissions)
