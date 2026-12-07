@@ -27,6 +27,7 @@ import java.util.Date
  * @param height The height of the item
  * @param orientation The orientation of the item
  * @param sizeBytes The size of the item in bytes
+ * @param generationModified MediaStore's generation of the last change to the item, 0 if unknown
  */
 data class Media(
     override val uri: Uri,
@@ -43,6 +44,7 @@ data class Media(
     val height: Int,
     val orientation: Int,
     val sizeBytes: Long,
+    val generationModified: Long = 0L,
 ) : MediaItem<Media>, Parcelable {
     init {
         require(mediaType in allowedMediaTypes) {
@@ -65,6 +67,7 @@ data class Media(
         Media::height,
         Media::orientation,
         Media::sizeBytes,
+        Media::generationModified,
     ) == 0
 
     override fun describeContents() = 0
@@ -84,6 +87,7 @@ data class Media(
         dest.writeInt(height)
         dest.writeInt(orientation)
         dest.writeLong(sizeBytes)
+        dest.writeLong(generationModified)
     }
 
     companion object CREATOR : Parcelable.Creator<Media> {
@@ -107,6 +111,7 @@ data class Media(
             height = parcel.readInt(),
             orientation = parcel.readInt(),
             sizeBytes = parcel.readLong(),
+            generationModified = parcel.readLong(),
         )
 
         override fun newArray(size: Int) = arrayOfNulls<Media>(size)

@@ -86,6 +86,8 @@ class LocalDataSource(
         val height = columnIndexCache.getInt(MediaStore.Files.FileColumns.HEIGHT)
         val orientation = columnIndexCache.getInt(MediaStore.Files.FileColumns.ORIENTATION)
         val size = columnIndexCache.getLong(MediaStore.Files.FileColumns.SIZE)
+        val generationModified =
+            columnIndexCache.getLong(MediaStore.Files.FileColumns.GENERATION_MODIFIED)
 
         val typedMediaType = when (mediaType) {
             MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> MediaType.IMAGE
@@ -115,6 +117,7 @@ class LocalDataSource(
             height,
             orientation,
             size,
+            generationModified,
         )
     }
 
@@ -320,6 +323,7 @@ class LocalDataSource(
             MediaStore.Files.FileColumns.HEIGHT,
             MediaStore.Files.FileColumns.ORIENTATION,
             MediaStore.Files.FileColumns.SIZE,
+            MediaStore.Files.FileColumns.GENERATION_MODIFIED,
         )
 
         private val isImage =
